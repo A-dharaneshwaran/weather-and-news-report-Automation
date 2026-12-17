@@ -1,0 +1,33 @@
+weather:
+  city: "Chennai"
+  country: "India"
+  temperature_unit: "celsius"
+  include_feels_like: true
+  include_humidity: true
+  include_wind_speed: true
+  include_conditions: true
+
+news:
+  language: "en"
+  indian:
+    country: "in"
+    max_articles: 2
+  international:
+    category: "world"
+    max_articles: 2
+
+email:
+  sender: "dharanesh4444@gmail.com"
+  receivers:
+    - "harinisubramanian06@gmail.com"
+  smtp_host: "smtp.gmail.com"
+  smtp_port: 587
+  smtp_fallback_port: 465
+  smtp_fallback_enabled: true
+  smtp_timeout: 20
+  use_starttls: true
+  subject: "Daily Weather & News Briefing"
+  format: "html_and_text"
+
+execution:
+  send_on_run: true

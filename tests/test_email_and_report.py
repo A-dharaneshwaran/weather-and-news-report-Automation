@@ -37,19 +37,22 @@ def test_email_service_smtp_success_and_failure():
             "Test",
             "<p>Hi</p>",
             "Hi",
-            app_password="secret_app_password",
+            app_password="abcd efgh ijkl mnop",
         )
     assert ok is True
     assert "accepted" in msg.lower()
 
-    with patch("src.services.email_service.smtplib.SMTP", side_effect=OSError("Connection refused")):
+    with (
+        patch("src.services.email_service.smtplib.SMTP", side_effect=OSError("Connection refused")),
+        patch("src.services.email_service.smtplib.SMTP_SSL", side_effect=OSError("Connection refused")),
+    ):
         ok_fail, msg_fail = svc.send_email(
             "sender@gmail.com",
             "receiver@example.com",
             "Test",
             "<p>Hi</p>",
             "Hi",
-            app_password="secret_app_password",
+            app_password="abcd efgh ijkl mnop",
             max_retries=0,
         )
     assert ok_fail is False

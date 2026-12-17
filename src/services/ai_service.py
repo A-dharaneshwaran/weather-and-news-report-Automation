@@ -149,3 +149,59 @@ class AIService:
                     time.sleep(1.0 * (attempt + 1))
 
         raise RuntimeError(f"Groq briefing generation failed after retries: {last_err}")
+
+    def generate_weather_news_email(
+        self,
+        *,
+        location_label: str,
+        current_weather: dict[str, Any],
+        indian_news: list[dict[str, str]],
+        international_news: list[dict[str, str]],
+        max_retries: int = 2,
+    ) -> dict[str, str]:
+        """Generate factual HTML and plain-text email with Weather, Indian News, and International News."""
+        client = self._get_client()
+        system_prompt = (
+            "You are a factual news and weather formatter. Return ONLY valid JSON with two keys: "
+            "'html_body' (clean, readable HTML email body) and 'text_body' (clean plain-text email body). "
+            "CRITICAL RULES:\n"
+            "1. The email MUST contain ONLY three sections: "
+            "(1) Weather Report, (2) Indian News, (3) International News.\n"
+            "2. Do NOT include clothing recommendations, health advice, precautions, travel recommendations, "
+            "motivational messages, unrequested suggestions, or introductory/concluding paragraphs.\n"
+            "3. Use ONLY the provided data. Never invent weather measurements, headlines, sources, dates, or URLs.\n"
+            "4. For each news article, include the headline, a short factual summary, source name, "
+            "publication date (if provided), and clickable/plain URL."
+        )
+        payload = {
+            "location": location_label,
+            "weather": current_weather,
+            "indian_news": indian_news,
+            "international_news": international_news,
+        }
+
+        last_err: Optional[Exception] = None
+        for attempt in range(max_retries + 1):
+            try:
+                response = client.chat.completions.create(
+                    model=self.config.groq_model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+                    ],
+                    temperature=0.1,
+                    response_format={"type": "json_object"},
+                )
+                content = response.choices[0].message.content or "{}"
+                parsed = json.loads(content)
+                html_body = str(parsed.get("html_body") or "").strip()
+                text_body = str(parsed.get("text_body") or "").strip()
+                if not html_body or not text_body:
+                    raise ValueError("Groq response missing 'html_body' or 'text_body'.")
+                return {"html_body": html_body, "text_body": text_body}
+            except Exception as exc:
+                last_err = exc
+                if attempt < max_retries:
+                    time.sleep(1.0 * (attempt + 1))
+
+        raise RuntimeError(f"Groq email generation failed after retries: {last_err}")
